@@ -136,27 +136,46 @@ function render(){const g=$('orns');g.innerHTML='';
  if(wishes.length)$('tip').textContent='🎁 '+wishes.length+' хүсэл өлгөгдсөн · томлоо дээр дарж унш'}
 $('mc').onclick=()=>$('modal').classList.remove('on');
 $('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('on')};
-try{wishes=JSON.parse(localStorage.getItem('wishes')||'[]')}catch(e){}
+// ---- Хүслүүд: төхөөрөмж дээр заавал хадгалж, сервертэй нэгтгэнэ (хэзээ ч алга болохгүй)
+const LS='wishes';
+const keyOf=w=>String(w.text).trim();
+const tsOf=v=>{const n=Number(v);if(n>0)return n;const d=new Date(v).getTime();return isNaN(d)?0:d};
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(wishes))}catch(e){}}
+try{wishes=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){wishes=[]}
+if(!Array.isArray(wishes))wishes=[];
+wishes.forEach(w=>w.ts=tsOf(w.ts));
 render();
+function merge(list){
+ const before=JSON.stringify(wishes),m=new Map(wishes.map(w=>[keyOf(w),w]));
+ list.forEach(s=>{
+  if(!s||s.text==null||!keyOf(s))return;
+  const k=keyOf(s),o=m.get(k),n=Object.assign({},s,{ts:tsOf(s.ts)});
+  if(o){n.ts=o.ts||n.ts;if(o.orn>=0)n.orn=o.orn;n.pending=o.pending&&false}
+  m.set(k,n)});
+ wishes=[...m.values()];
+ saveLocal();
+ if(JSON.stringify(wishes)!==before)render()}
+async function post(w){
+ const body=JSON.stringify({text:w.text,ts:w.ts,orn:w.orn}),h={'Content-Type':'text/plain;charset=utf-8'};
+ try{const r=await fetch(SCRIPT_URL,{method:'POST',headers:h,body});const t=await r.text();if(t.indexOf('"ok":true')<0)throw new Error('bad:'+t.slice(0,80))}
+ catch(err){await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:h,body})}}
 $('send').onclick=async()=>{
  const text=$('text').value.trim();
  if(!text){$('status').textContent='Хүслээ бичнэ үү 🙂';return}
- const w={text,ts:Date.now(),orn:sel};$('send').disabled=true;
- wishes.push(w);render();
- try{
-  if(SCRIPT_URL){
-   const opt={method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(w)};
-   try{const r=await fetch(SCRIPT_URL,opt);const t=await r.text();if(t.indexOf('"ok":true')<0)throw new Error('bad:'+t.slice(0,80))}
-   catch(err){await fetch(SCRIPT_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(w)})}
-   $('status').textContent='Хүсэл тань гацуурт өлгөгдлөө ✨'}
-  else{localStorage.setItem('wishes',JSON.stringify(wishes));$('status').textContent='Зөвхөн энэ төхөөрөмж дээр хадгалагдлаа.'}
-  $('text').value=''}
- catch(e){$('status').textContent='Хадгалж чадсангүй, дахин оролдоно уу.'}
+ const w={text,ts:Date.now(),orn:sel,pending:!!SCRIPT_URL};$('send').disabled=true;
+ wishes.push(w);saveLocal();render();$('text').value='';
+ if(SCRIPT_URL){
+  try{await post(w);$('status').textContent='Хүсэл тань гацуурт өлгөгдлөө ✨'}
+  catch(e){$('status').textContent='Сүлжээ тасарлаа. Хүсэл гацуур дээр хадгалагдсан, дараа автоматаар илгээнэ.'}}
+ else $('status').textContent='Зөвхөн энэ төхөөрөмж дээр хадгалагдлаа.';
  $('send').disabled=false};
 async function load(){
  if(!SCRIPT_URL)return;
  try{const r=await fetch(SCRIPT_URL);const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error('JSON биш хариу: '+t.slice(0,60))}
-  if(Array.isArray(d)){wishes=d;render();$('conn').textContent='✅ Хүснэгттэй холбогдсон'}}
+  if(Array.isArray(d)){
+   const on=new Set(d.map(keyOf));
+   for(const w of wishes){if(!on.has(keyOf(w))){try{await post(w)}catch(e){}}} // сервэрт очоогүйг дахин илгээнэ
+   merge(d);$('conn').textContent='✅ Хүснэгттэй холбогдсон'}}
  catch(e){$('conn').textContent='⚠️ Хүснэгттэй холбогдсонгүй: '+e.message}}
 load();setInterval(load,30000);
 // ---- Countdown
