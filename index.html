@@ -122,7 +122,7 @@ const slots=[];
 for(let r=0;r<7;r++){const y=70+r*40,half=(y-42)/320*150-22,n=Math.max(1,Math.floor(half/36)+1);
  for(let i=0;i<n;i++){const t=n===1?0:(i/(n-1))*2-1;slots.push([150+t*half,y+(i%2?10:0)])}}
 // Apps Script web app URL (README-г үз). Хоосон бол зөвхөн энэ төхөөрөмж дээр хадгална.
-const SCRIPT_URL='https://script.google.com/macros/s/AKfycbwccPhFudNvxG70wSCkKcPp1mFjrVSCvlpc2LZYFiWF8Dl9tg3ejYdkL2oIQWzPTSIMDg/exec';
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbxhm9d_Doi-vR4nV2u5AYQOW7UOEO69s5OlUrXSv0HZammzI1wPPUq8d8Kw0DKHqh5aQw/exec';
 let wishes=[];
 function render(){const g=$('orns');g.innerHTML='';
  wishes.sort((a,b)=>a.ts-b.ts).forEach((w,i)=>{
